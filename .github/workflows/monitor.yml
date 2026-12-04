@@ -1,0 +1,38 @@
+name: CISIA CEnT-S Seat Monitor
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check-seats:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run CISIA seat checker
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python check_cisia.py
+
+      - name: Save notified seats log
+        run: |
+          git config --local user.email "github-actions[bot]@https://github.com
+          git config --local user.name "github-actions[bot]"
+          git add seen_seats.json
+          git diff --staged --quiet || git commit -m "Update tracked seats"
+          git push
